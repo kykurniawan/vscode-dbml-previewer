@@ -3,6 +3,7 @@ import { getThemeVar } from '../styles/themeManager.js';
 import { parseHeaderColor, darkenHexColor } from './colorUtils.js';
 import { refBaseKey, refKey, makeOccurrenceCounter } from './refIdentity.js';
 import { applySavedRoute } from './layoutStorage.js';
+import { getTableHeight } from './tableGeometry.js';
 
 /**
  * Calculate the width needed for a column based on its content
@@ -652,11 +653,9 @@ export const transformDBMLToNodes = (dbmlData, savedPositions = {}, onColumnClic
 
 
 const getLayoutedElements = (nodes, edges, tableGroups = [], savedPositions = {}, direction = 'TB') => {
-  const dagreGraph = new dagre.graphlib.Graph();
+  // Compound, so that each TableGroup can be laid out as a cluster
+  const dagreGraph = new dagre.graphlib.Graph({ compound: true });
   dagreGraph.setDefaultEdgeLabel(() => ({}));
-
-  const headerHeight = 42;
-  const columnHeight = 30;
 
   dagreGraph.setGraph({
     rankdir: direction,
@@ -674,17 +673,11 @@ const getLayoutedElements = (nodes, edges, tableGroups = [], savedPositions = {}
 
   // Calculate table dimensions and separate nodes by layout needs
   const tableDimensions = {};
-  const tablePadding = 8;
   
   tableHeaderNodes.forEach((tableNode) => {
-    const { columnCount, tableWidth, checksCount = 0, indexesCount = 0 } = tableNode.data;
-    const checksFooterHeight = checksCount > 0 ? 32 : 0;
-    const indexesFooterHeight = indexesCount > 0 ? 32 : 0;
-    const totalHeight = headerHeight + (columnCount * columnHeight) + (tablePadding * 2) + checksFooterHeight + indexesFooterHeight;
-
     tableDimensions[tableNode.id] = {
-      width: tableWidth,
-      height: totalHeight
+      width: tableNode.data.tableWidth,
+      height: getTableHeight(tableNode.data)
     };
     
     // Check if node has saved position
@@ -721,6 +714,17 @@ const getLayoutedElements = (nodes, edges, tableGroups = [], savedPositions = {}
       width: dimensions.width,
       height: dimensions.height
     });
+  });
+
+  // Make grouped tables children of their group's cluster, so dagre keeps each
+  // group's tables together and everything else outside of them
+  nodesNeedingLayout.forEach((node) => {
+    const groupName = node.data?.tableGroup?.name;
+    if (node.type === 'tableHeader' && groupName) {
+      const clusterId = `cluster-${groupName}`;
+      dagreGraph.setNode(clusterId, {});
+      dagreGraph.setParent(node.id, clusterId);
+    }
   });
 
   // Add edges between table headers for dagre layout (only for nodes needing layout)
@@ -824,10 +828,7 @@ const getLayoutedElements = (nodes, edges, tableGroups = [], savedPositions = {}
         groupTables.forEach(tableNode => {
           const { x, y } = tableNode.position;
           const tableWidth = tableNode.data.tableWidth || 200;
-          const tableHeight = 
-            42 + // header height
-            (tableNode.data.columnCount * 30) + // columns height
-            16; // padding
+          const tableHeight = getTableHeight(tableNode.data);
 
           minX = Math.min(minX, x);
           minY = Math.min(minY, y);
