@@ -14,6 +14,10 @@ Perfect for database architects, developers, and anyone working with database sc
 
 ## What's New
 
+### v1.7.1 - Table Group Layout Fix
+
+- **Overlapping Table Groups Fix**: Auto layout now keeps each `TableGroup`'s tables together, so group boxes no longer overlap or enclose other tables. If a saved layout still overlaps, click **Reset Layout**
+
 ### v1.7.0 - Relationship Editing Release
 
 - **Editable Relationship Edges**: Route relationships by hand and read them more clearly
