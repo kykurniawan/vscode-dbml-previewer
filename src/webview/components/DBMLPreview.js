@@ -18,6 +18,7 @@ import TableNode from './TableNode';
 import TableHeaderNode from './TableHeaderNode';
 import ColumnNode from './ColumnNode';
 import TableGroupNode from './TableGroupNode';
+import { getTableHeight } from '../utils/tableGeometry';
 import EdgeTooltip from './EdgeTooltip';
 import ColumnTooltip from './ColumnTooltip';
 import TableNoteTooltip from './TableNoteTooltip';
@@ -807,17 +808,7 @@ const DBMLPreview = ({ initialContent }) => {
         groupTables.forEach(tableNode => {
           const { x, y } = tableNode.position;
           const tableWidth = tableNode.data.tableWidth || 200;
-          const checksCount = tableNode.data.checksCount || 0;
-          const indexesCount = tableNode.data.indexesCount || 0;
-          const checksFooterHeight = checksCount > 0 ? 32 : 0;
-          const indexesFooterHeight = indexesCount > 0 ? 32 : 0;
-          const tableHeight =
-            42 + // header height
-            (tableNode.data.table?.note ? 30 : 0) + // note height
-            (tableNode.data.columnCount * 30) + // columns height
-            16 + // padding
-            checksFooterHeight +
-            indexesFooterHeight;
+          const tableHeight = getTableHeight(tableNode.data);
 
           minX = Math.min(minX, x);
           minY = Math.min(minY, y);
