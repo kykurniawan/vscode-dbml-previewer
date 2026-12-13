@@ -4,10 +4,20 @@ on:
   push:
     tags:
       - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to publish to the VS Code Marketplace (e.g. v1.7.1)"
+        required: true
+        type: string
 
 jobs:
   release:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write # VS Code Marketplace Trusted Publishing
     
     steps:
       - name: Checkout code
@@ -16,7 +26,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
           
       - name: Install dependencies
@@ -80,9 +90,7 @@ jobs:
       - name: Publish to VS Code Marketplace
         id: publish_vscode
         continue-on-error: true
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: npm run publish
+        run: vsce publish --oidc --packagePath "dbml-previewer-${{ steps.get_version.outputs.VERSION }}.vsix"
 
       - name: Publish to Open VSX Registry
         id: publish_ovsx
@@ -111,7 +119,30 @@ jobs:
 
           echo "" >> $GITHUB_STEP_SUMMARY
 
-          if [ "${{ steps.publish_vscode.outcome }}" == "failure" ] && [ "${{ steps.publish_ovsx.outcome }}" == "failure" ]; then
-            echo "🚨 Failed to publish to both marketplaces" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ steps.publish_vscode.outcome }}" == "failure" ] || [ "${{ steps.publish_ovsx.outcome }}" == "failure" ]; then
+            echo "🚨 Publishing failed for at least one marketplace" >> $GITHUB_STEP_SUMMARY
             exit 1
           fi
+
+  # Manual run: publish the .vsix of an existing release to the VS Code Marketplace
+  publish-marketplace:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Download the released VSIX
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.vsix'
+
+      - name: Publish to VS Code Marketplace
+        run: npx --yes @vscode/vsce publish --oidc --packagePath *.vsix

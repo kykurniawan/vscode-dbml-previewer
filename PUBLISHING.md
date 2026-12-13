@@ -4,25 +4,20 @@ This extension uses automated publishing via GitHub Actions. When you push a ver
 
 ## Setup (One-time)
 
-### 1. Get VS Code Marketplace Personal Access Token
+### 1. Set Up VS Code Marketplace Trusted Publishing
 
-1. Go to [Azure DevOps](https://dev.azure.com/)
-2. Sign in with your Microsoft account
-3. Go to User settings → Personal access tokens
-4. Create new token with these settings:
-   - **Name**: `vscode-marketplace-publish`
-   - **Organization**: All accessible organizations
-   - **Scopes**: Custom defined → **Marketplace** → **Manage**
-5. Copy the token (you won't see it again!)
+GitHub Actions signs in to the Marketplace directly, so there is no token to create or renew.
 
-### 2. Add Secret to GitHub Repository
+1. Go to the [publisher management page](https://marketplace.visualstudio.com/manage) and open the publisher
+2. Select **Trusted Publishing** and create a policy:
+   - **Repository owner**: `kykurniawan`
+   - **Repository**: `vscode-dbml-previewer`
+   - **Workflow**: `release.yml`
+   - **Environment**: leave empty
 
-1. Go to your GitHub repository
-2. Navigate to **Settings** → **Secrets and variables** → **Actions**
-3. Click **New repository secret**
-4. Add secret:
-   - **Name**: `VSCE_PAT`
-   - **Value**: Paste your Personal Access Token from step 1
+### 2. Publish an Existing Release Again
+
+If a release reached GitHub but not the Marketplace, open **Actions** → **Release Extension** → **Run workflow** and enter the tag (e.g. `v1.7.1`).
 
 ### 3. Get Open VSX Registry Personal Access Token
 
@@ -39,7 +34,7 @@ This extension uses automated publishing via GitHub Actions. When you push a ver
 1. Go to your GitHub repository → **Settings** → **Secrets and variables** → **Actions**
 2. Click **New repository secret**
 3. Add secret:
-   - **Name**: `OVSX_TOKEN`
+   - **Name**: `OVSX_PAT`
    - **Value**: Paste your Open VSX token from step 3
 
 ## Publishing a Release
@@ -101,24 +96,21 @@ If you prefer manual control:
 npm run build
 npm run package
 
-# Publish to VS Code Marketplace only
-npm run publish
-
 # Publish to Open VSX only
 npm run publish:ovsx
 ```
 
 **Prerequisites for manual publishing:**
-- Set `VSCE_PAT` environment variable for VS Code Marketplace
-- Set `OVSX_TOKEN` environment variable for Open VSX Registry
+- The VS Code Marketplace is published through GitHub Actions (see above)
+- Set `OVSX_PAT` environment variable for Open VSX Registry
 
 ## Troubleshooting
 
 ### Common Issues
 
 1. **"Permission denied" error**
-   - Check that `VSCE_PAT` secret is set correctly
-   - Verify token has "Marketplace Manage" permissions
+   - Check that the Trusted Publishing policy matches the repository and workflow file name
+   - Check that `OVSX_PAT` secret is set correctly
 
 2. **"Extension already exists" error**
    - Make sure you've updated the version number in package.json
@@ -134,7 +126,7 @@ npm run publish:ovsx
    - Request namespace if it doesn't exist
 
 5. **Open VSX: Token permission denied**
-   - Verify OVSX_TOKEN secret is set correctly in GitHub
+   - Verify OVSX_PAT secret is set correctly in GitHub
    - Regenerate token if necessary
 
 ### Getting Help
