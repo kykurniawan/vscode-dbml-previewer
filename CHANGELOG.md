@@ -2,6 +2,11 @@
 
 All notable changes to the "dbml-previewer" extension will be documented in this file.
 
+## 1.7.1
+
+### Fixed
+- **Overlapping table groups**: Auto layout now keeps each `TableGroup`'s tables together, so group boxes no longer overlap or enclose other tables. If you have a saved layout that still overlaps, click **Reset Layout**
+
 ## 1.7.0
 
 ### Added
