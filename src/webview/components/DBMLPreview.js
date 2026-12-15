@@ -15,7 +15,7 @@ import { toPng, toSvg } from 'html-to-image';
 import themeManager, { getThemeVar } from '../styles/themeManager.js';
 import { Parser } from '@dbml/core';
 import TableNode from './TableNode';
-import TableHeaderNode from './TableHeaderNode';
+import TableHeaderNode, { isTableTitleClick } from './TableHeaderNode';
 import ColumnNode from './ColumnNode';
 import TableGroupNode from './TableGroupNode';
 import { getTableHeight } from '../utils/tableGeometry';
@@ -45,6 +45,9 @@ import { nearestSide, sidesFavouredByRoute } from '../utils/edgeSides';
 import { resetRoute } from '../utils/edgeSegments';
 import { darkenHexColor } from '../utils/colorUtils';
 import CustomEdge from './CustomEdge';
+
+// Selected table nodes and their column children reach layers 1010 and 1011.
+const TABLE_HIGHLIGHT_EDGE_Z_INDEX = 1012;
 
 const nodeTypes = {
   table: TableNode,
@@ -177,6 +180,7 @@ const DBMLPreview = ({ initialContent }) => {
   const [parseError, setParseError] = useState(null);
   const [enhancedErrorInfo, setEnhancedErrorInfo] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [activeTableId, setActiveTableId] = useState(null);
   const [selectedEdgeIds, setSelectedEdgeIds] = useState(new Set());
   const [hoveredEdgeId, setHoveredEdgeId] = useState(null);
   const [edgeMenu, setEdgeMenu] = useState(null);
@@ -727,16 +731,31 @@ const DBMLPreview = ({ initialContent }) => {
   }, []);
 
 
+  const dismissTooltips = useCallback(() => {
+    setTooltipData(null);
+    setSelectedEdgeIds(new Set());
+    setColumnTooltipData(null);
+    setTableNoteTooltipData(null);
+    setTableChecksTooltipData(null);
+    setTableIndexesTooltipData(null);
+  }, []);
+
+  const handleTableHeaderClick = useCallback((tableId) => {
+    setActiveTableId(tableId);
+    dismissTooltips();
+    setEdgeMenu(null);
+    setLatchedEdgeId(null);
+    setEdges(currentEdges => currentEdges.some(edge => edge.selected)
+      ? currentEdges.map(edge => edge.selected ? { ...edge, selected: false } : edge)
+      : currentEdges);
+  }, [dismissTooltips, setEdges]);
+
   // Handle ESC key and click outside to close tooltips
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
-        setTooltipData(null);
-        setSelectedEdgeIds(new Set());
-        setColumnTooltipData(null);
-        setTableNoteTooltipData(null);
-        setTableChecksTooltipData(null);
-        setTableIndexesTooltipData(null);
+        dismissTooltips();
+        setActiveTableId(null);
         setEdgeMenu(null);
         setLatchedEdgeId(null);
       }
@@ -748,12 +767,7 @@ const DBMLPreview = ({ initialContent }) => {
       const isClickOnColumn = event.target.closest('[data-column-node]');
 
       if (!isClickInsideTooltip && !isClickOnColumn) {
-        setTooltipData(null);
-        setSelectedEdgeIds(new Set());
-        setColumnTooltipData(null);
-        setTableNoteTooltipData(null);
-        setTableChecksTooltipData(null);
-        setTableIndexesTooltipData(null);
+        dismissTooltips();
       }
 
       // Dismiss the endpoint-side menu on any click outside it.
@@ -775,16 +789,22 @@ const DBMLPreview = ({ initialContent }) => {
       }
     };
 
+    const dismissTableHighlight = (event) => {
+      if (!isTableTitleClick(event)) setActiveTableId(null);
+    };
+
+    document.addEventListener('click', dismissTableHighlight, true);
     document.addEventListener('keydown', handleKeyDown);
     document.addEventListener('click', handleClickOutside);
     document.addEventListener('contextmenu', handleClickOutside);
 
     return () => {
+      document.removeEventListener('click', dismissTableHighlight, true);
       document.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('click', handleClickOutside);
       document.removeEventListener('contextmenu', handleClickOutside);
     };
-  }, []);
+  }, [dismissTooltips]);
 
   // Recalculate TableGroup bounds based on member table positions
   const recalculateTableGroupBounds = useCallback((currentNodes, currentTableGroups) => {
@@ -860,13 +880,13 @@ const DBMLPreview = ({ initialContent }) => {
       window.vscode.postMessage({ type: 'clearLayout' });
       // Trigger re-transform with empty positions AND empty routes
       if (dbmlData) {
-        const { nodes: newNodes, edges: newEdges, tableGroups: newTableGroups } = transformDBMLToNodes(dbmlData, {}, handleColumnClick, handleTableNoteClick, edgeType, tableChecks, handleTableChecksClick, showCardinalityLabels, handleTableIndexesClick, autoEndpointSide, relationshipMarkers, {}, onRouteChange, onRouteCommit, editableEdgeRouting, onEndpointDrag, onResetEdge, onRouteConvert);
+        const { nodes: newNodes, edges: newEdges, tableGroups: newTableGroups } = transformDBMLToNodes(dbmlData, {}, handleColumnClick, handleTableNoteClick, edgeType, tableChecks, handleTableChecksClick, showCardinalityLabels, handleTableIndexesClick, autoEndpointSide, relationshipMarkers, {}, onRouteChange, onRouteCommit, editableEdgeRouting, onEndpointDrag, onResetEdge, onRouteConvert, handleTableHeaderClick);
         setNodes(newNodes);
         setEdges(newEdges);
         setTableGroups(newTableGroups || []);
       }
     }
-  }, [fileId, dbmlData, edgeType, autoEndpointSide, relationshipMarkers, editableEdgeRouting, showCardinalityLabels, tableChecks, setNodes, setEdges, setRoutes, onRouteChange, onRouteCommit, onEndpointDrag, onResetEdge, onRouteConvert, handleColumnClick, handleTableNoteClick, handleTableChecksClick, handleTableIndexesClick]);
+  }, [fileId, dbmlData, edgeType, autoEndpointSide, relationshipMarkers, editableEdgeRouting, showCardinalityLabels, tableChecks, setNodes, setEdges, setRoutes, onRouteChange, onRouteCommit, onEndpointDrag, onResetEdge, onRouteConvert, handleColumnClick, handleTableNoteClick, handleTableChecksClick, handleTableIndexesClick, handleTableHeaderClick]);
 
   // Custom nodes change handler that handles TableGroup dragging
   const handleNodesChange = useCallback((changes) => {
@@ -1019,6 +1039,7 @@ const DBMLPreview = ({ initialContent }) => {
 
   // Parse DBML content
   const parseDBML = useCallback(async (content) => {
+    setActiveTableId(null);
     if (!content || content.trim() === '') {
       setDbmlData(null);
       setParseError(null);
@@ -1150,9 +1171,7 @@ const DBMLPreview = ({ initialContent }) => {
 
   // Parse initial content
   useEffect(() => {
-    if (dbmlContent) {
-      parseDBML(dbmlContent);
-    }
+    parseDBML(dbmlContent);
   }, [dbmlContent, parseDBML]);
 
   // Listen for messages from VS Code extension
@@ -1288,7 +1307,7 @@ const DBMLPreview = ({ initialContent }) => {
         const positionsChanged = Object.keys(cleanedPositions).length !== Object.keys(currentSavedPositions).length;
 
         // Transform from the newly-cleaned positions and the current routes.
-        const { nodes: newNodes, edges: newEdges, tableGroups: newTableGroups } = transformDBMLToNodes(dbmlData, cleanedPositions, handleColumnClick, handleTableNoteClick, edgeType, tableChecks, handleTableChecksClick, showCardinalityLabels, handleTableIndexesClick, autoEndpointSide, relationshipMarkers, routesRef.current, onRouteChange, onRouteCommit, editableEdgeRouting, onEndpointDrag, onResetEdge, onRouteConvert);
+        const { nodes: newNodes, edges: newEdges, tableGroups: newTableGroups } = transformDBMLToNodes(dbmlData, cleanedPositions, handleColumnClick, handleTableNoteClick, edgeType, tableChecks, handleTableChecksClick, showCardinalityLabels, handleTableIndexesClick, autoEndpointSide, relationshipMarkers, routesRef.current, onRouteChange, onRouteCommit, editableEdgeRouting, onEndpointDrag, onResetEdge, onRouteConvert, handleTableHeaderClick);
 
         // Drop routes whose refKey no longer exists in the freshly built edges.
         const currentRefKeys = currentRefKeysFromEdges(newEdges);
@@ -1313,13 +1332,17 @@ const DBMLPreview = ({ initialContent }) => {
         console.error('Error transforming DBML data:', error);
       }
     }
-  }, [dbmlData, fileId, edgeType, autoEndpointSide, relationshipMarkers, editableEdgeRouting, showCardinalityLabels, savedEdgeRoutes, tableChecks, setNodes, setEdges, setRoutes, postLayoutSnapshot, onRouteChange, onRouteCommit]);
+  }, [dbmlData, fileId, edgeType, autoEndpointSide, relationshipMarkers, editableEdgeRouting, showCardinalityLabels, savedEdgeRoutes, tableChecks, setNodes, setEdges, setRoutes, postLayoutSnapshot, onRouteChange, onRouteCommit, handleTableHeaderClick]);
 
   // Update edge styles based on selection state
   useEffect(() => {
     if (edges.length > 0) {
       const updatedEdges = edges.map(edge => {
-        const isSelected = selectedEdgeIds.has(edge.id);
+        const isIncident = activeTableId !== null && (
+          activeTableId === `table-${edge.data?.sourceTable}`
+          || activeTableId === `table-${edge.data?.targetTable}`
+        );
+        const isSelected = isIncident || selectedEdgeIds.has(edge.id);
         const isHovered = hoveredEdgeId === edge.id;
         const isLatched = latchedEdgeId === edge.id;
 
@@ -1332,19 +1355,17 @@ const DBMLPreview = ({ initialContent }) => {
         const currentDataHovered = edge.data?.isHovered;
         const currentDataLatched = edge.data?.isLatched;
 
-        // Hover (and the double-click editable latch) highlight the line with a
-        // dashed, animated stroke to show it is selectable / being edited — no
-        // handles appear on hover, only this highlight. Selection and editing
-        // additionally thicken and recolour the stroke and raise it to the top.
+        // Clicked and table-highlighted edges share the solid selection style.
+        // Only an edge latched for editing exposes route handles.
         const baseStroke = edge.data?.refColor ? darkenHexColor(edge.data.refColor) : getThemeVar('chartsLines');
-        const highlighted = isSelected || isHovered || isLatched;
         const emphasised = isSelected || isLatched;
         const expectedStroke = emphasised ? getThemeVar('focusBorder') : baseStroke;
         const expectedStrokeWidth = emphasised ? 3 : 2;
-        const marching = (isHovered || isSelected) && !isLatched;
+        const marching = (isHovered || isSelected) && !isLatched && !isIncident;
         const expectedDashArray = marching ? '5 5' : '0';
         const expectedAnimated = marching;
-        const expectedZIndex = emphasised ? 1001 : (edgeHasRoute(edge) ? 11 : 0);
+        const normalZIndex = emphasised ? 1001 : (edgeHasRoute(edge) ? 11 : 0);
+        const expectedZIndex = isIncident ? TABLE_HIGHLIGHT_EDGE_Z_INDEX : normalZIndex;
 
         // Only update if the style or interaction state has actually changed
         if (currentStroke !== expectedStroke || currentStrokeWidth !== expectedStrokeWidth || currentDashArray !== expectedDashArray || currentAnimated !== expectedAnimated || currentZIndex !== expectedZIndex || currentDataSelected !== isSelected || currentDataHovered !== isHovered || currentDataLatched !== isLatched) {
@@ -1375,7 +1396,7 @@ const DBMLPreview = ({ initialContent }) => {
         setEdges(updatedEdges);
       }
     }
-  }, [selectedEdgeIds, hoveredEdgeId, latchedEdgeId, edges, setEdges]);
+  }, [activeTableId, selectedEdgeIds, hoveredEdgeId, latchedEdgeId, edges, setEdges]);
 
   // Show error state with enhanced error display
   if (parseError && enhancedErrorInfo) {
