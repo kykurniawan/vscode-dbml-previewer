@@ -841,6 +841,7 @@ const getLayoutedElements = (nodes, edges, tableGroups = [], savedPositions = {}
         const tableGroupNode = {
           id: `tablegroup-${group.fullName}`,
           type: 'tableGroup',
+          dragHandle: '.table-group-title',
           position: { 
             x: minX - padding, 
             y: minY - padding 
@@ -856,6 +857,8 @@ const getLayoutedElements = (nodes, edges, tableGroups = [], savedPositions = {}
             border: '1px solid rgba(0, 122, 204, 0.3)',
             borderRadius: '8px',
             zIndex: -1,
+            // Let body gestures reach the canvas despite the draggable wrapper's nopan class.
+            pointerEvents: 'none',
           },
           selectable: true,
           draggable: true,

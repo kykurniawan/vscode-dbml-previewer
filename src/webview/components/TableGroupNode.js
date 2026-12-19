@@ -31,7 +31,6 @@ const TableGroupNode = ({ data, selected }) => {
     borderRadius: '8px',
     zIndex: -1,
     transition: 'all 0.2s ease-in-out',
-    cursor: 'move',
   };
 
   const titleStyle = {
@@ -49,6 +48,8 @@ const TableGroupNode = ({ data, selected }) => {
     borderRadius: '8px',
     border: 'none',
     width: '100%',
+    pointerEvents: 'auto',
+    cursor: 'move',
   };
 
   const noteStyle = {
@@ -68,7 +69,7 @@ const TableGroupNode = ({ data, selected }) => {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <div style={titleStyle}>
+      <div className="table-group-title" style={titleStyle}>
         {tableGroup.name}
         {tableGroup.note && (
           <div style={noteStyle}>
