@@ -269,7 +269,7 @@ const analyzeColumnRelationships = (refs, tables, hasMultipleSchema) => {
   return columnHandles;
 };
 
-export const transformDBMLToNodes = (dbmlData, savedPositions = {}, onColumnClick = null, onTableNoteClick = null, edgeType = 'smoothstep', tableChecks = {}, onTableChecksClick = null, showCardinalityLabels = false, onTableIndexesClick = null, autoEndpointSide = true, relationshipMarkers = true, savedEdgeRoutes = {}, onRouteChange = null, onRouteCommit = null, editableEdgeRouting = false, onEndpointDrag = null, onResetEdge = null, onRouteConvert = null) => {
+export const transformDBMLToNodes = (dbmlData, savedPositions = {}, onColumnClick = null, onTableNoteClick = null, edgeType = 'smoothstep', tableChecks = {}, onTableChecksClick = null, showCardinalityLabels = false, onTableIndexesClick = null, autoEndpointSide = true, relationshipMarkers = true, savedEdgeRoutes = {}, onRouteChange = null, onRouteCommit = null, editableEdgeRouting = false, onEndpointDrag = null, onResetEdge = null, onRouteConvert = null, onTableHeaderClick = null) => {
   if (!dbmlData?.schemas || dbmlData.schemas.length === 0) {
     return { nodes: [], edges: [] };
   }
@@ -427,6 +427,7 @@ export const transformDBMLToNodes = (dbmlData, savedPositions = {}, onColumnClic
         tableWidth,
         hasMultipleSchema,
         tableGroup,
+        onTableHeaderClick,
         onTableNoteClick,
         onTableChecksClick,
         checksCount: checks.length,
@@ -840,6 +841,7 @@ const getLayoutedElements = (nodes, edges, tableGroups = [], savedPositions = {}
         const tableGroupNode = {
           id: `tablegroup-${group.fullName}`,
           type: 'tableGroup',
+          dragHandle: '.table-group-title',
           position: { 
             x: minX - padding, 
             y: minY - padding 
@@ -855,6 +857,8 @@ const getLayoutedElements = (nodes, edges, tableGroups = [], savedPositions = {}
             border: '1px solid rgba(0, 122, 204, 0.3)',
             borderRadius: '8px',
             zIndex: -1,
+            // Let body gestures reach the canvas despite the draggable wrapper's nopan class.
+            pointerEvents: 'none',
           },
           selectable: true,
           draggable: true,

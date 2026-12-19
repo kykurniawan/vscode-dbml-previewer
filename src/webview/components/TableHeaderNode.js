@@ -2,12 +2,17 @@ import React from 'react';
 import { getThemeVar } from '../styles/themeManager.js';
 import { parseHeaderColor, getContrastColor } from '../utils/colorUtils.js';
 
-const TableHeaderNode = ({ data }) => {
+export const isTableTitleClick = ({ button, target }) =>
+  button === 0 && Boolean(target.closest?.('[data-table-title]'))
+  && !target.closest?.('button, a, input, select, textarea, [role="button"], [contenteditable="true"]');
+
+const TableHeaderNode = ({ id, data }) => {
   const {
     table,
     columnCount = 0,
     tableWidth = 200,
     hasMultipleSchema = false,
+    onTableHeaderClick,
     onTableNoteClick,
     onTableChecksClick,
     onTableIndexesClick,
@@ -63,7 +68,17 @@ const TableHeaderNode = ({ data }) => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between'
-      }}>
+      }}
+        data-table-title
+        onMouseDownCapture={(event) => {
+          if (isTableTitleClick(event)) event.preventDefault();
+        }}
+        onClick={(event) => {
+          if (!isTableTitleClick(event)) return;
+          event.stopPropagation();
+          onTableHeaderClick?.(id);
+        }}
+      >
         <span>{title}</span>
         {table.note && (
           <button
