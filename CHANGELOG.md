@@ -2,6 +2,16 @@
 
 All notable changes to the "dbml-previewer" extension will be documented in this file.
 
+## 1.8.0
+
+### Added
+- **Table relationship highlighting**: Click a table header to highlight all of that table's relationships. Click elsewhere or press **Escape** to clear it
+
+### Changed
+- **Table group dragging**: Groups are now dragged by their header only, so dragging inside a group's body pans the canvas
+
+Thanks to @ctnguyen for the work.
+
 ## 1.7.1
 
 ### Fixed
