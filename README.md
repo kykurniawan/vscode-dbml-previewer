@@ -14,6 +14,11 @@ Perfect for database architects, developers, and anyone working with database sc
 
 ## What's New
 
+### v1.8.0 - Relationship Highlighting
+
+- **Highlight a Table's Relationships**: Click a table header to highlight all of its relationships; click elsewhere or press **Escape** to clear
+- **Table Group Dragging**: Drag a group by its header; dragging inside its body now pans the canvas
+
 ### v1.7.1 - Table Group Layout Fix
 
 - **Overlapping Table Groups Fix**: Auto layout now keeps each `TableGroup`'s tables together, so group boxes no longer overlap or enclose other tables. If a saved layout still overlaps, click **Reset Layout**
@@ -184,7 +189,7 @@ This extension supports the full DBML specification including:
 ### Table Interaction
 
 - **Drag Tables**: Click and drag table headers to reposition
-- **Group Movement**: Drag table groups to move all contained tables
+- **Group Movement**: Drag a table group by its header to move all contained tables
 - **Relationship Details**: Hover a relationship line to see its details
 - **Navigate via Tooltips**: Click table names in relationship tooltips to jump to that table
 
